@@ -66,11 +66,17 @@
 
     // Locale-aware date/time formatters, rebuilt when the Jellyfin language changes.
     // Intl picks the right convention per locale (FR → "14:30" 24h, EN → "2:30 PM").
+    // An invalid language tag (some browsers, headless clients) makes Intl throw a RangeError,
+    // which would stop the whole bell from loading: fall back to English formatting instead.
+    const makeFormatter = (lang, opts) => {
+        try { return new Intl.DateTimeFormat(lang, opts); }
+        catch (e) { return new Intl.DateTimeFormat('en', opts); }
+    };
     const buildFormatters = (lang) => ({
-        time: new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }),
-        day: new Intl.DateTimeFormat(lang, { weekday: 'short' }),
-        date: new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }),
-        dateYear: new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+        time: makeFormatter(lang, { hour: '2-digit', minute: '2-digit' }),
+        day: makeFormatter(lang, { weekday: 'short' }),
+        date: makeFormatter(lang, { day: 'numeric', month: 'short' }),
+        dateYear: makeFormatter(lang, { day: 'numeric', month: 'short', year: 'numeric' })
     });
     let fmt = buildFormatters(userLang);
 
