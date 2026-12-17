@@ -259,5 +259,20 @@ foreach (var file in new[] { "meta.json", "repository.json", "repository-12-beta
     Check("a copy of another size is never taken for it", !MediaChangeDetector.IsTwinOfRemovedFile(new NotificationItem { Id = "o", Type = "Movie", Name = "Title", ProductionYear = 2001, Size = 11 }, removed, now, now));
 }
 
+// "Clear list" with a date: the cutoff is compared against UTC dates, whatever the server's time
+// zone and whatever offset the date carries.
+{
+    var now = new DateTime(2026, 12, 17, 20, 0, 0, DateTimeKind.Utc);
+    var noonUtc = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc).Ticks;
+    Check("clear: no date is now", ClearedCutoff.Ticks(null, now) == now.Ticks);
+    Check("clear: an unreadable date is now", ClearedCutoff.Ticks("soon", now) == now.Ticks);
+    Check("clear: a UTC date is kept", ClearedCutoff.Ticks("2026-12-17T12:00:00Z", now) == noonUtc);
+    Check("clear: a date with an offset is taken in UTC", ClearedCutoff.Ticks("2026-12-17T07:00:00-05:00", now) == noonUtc);
+    Check("clear: a date without a zone is read as UTC", ClearedCutoff.Ticks("2026-12-17T12:00:00", now) == noonUtc);
+    Check("clear: a future date is now", ClearedCutoff.Ticks("2026-12-18T12:00:00Z", now) == now.Ticks);
+    Check("clear: a future date without a zone is now", ClearedCutoff.Ticks("2026-12-17T21:00:00", now) == now.Ticks);
+    Check("clear: a future date with an offset is now", ClearedCutoff.Ticks("2026-12-17T19:00:00-05:00", now) == now.Ticks);
+}
+
 Console.WriteLine(failed == 0 ? "All tests passed." : failed + " test(s) failed.");
 return failed == 0 ? 0 : 1;
