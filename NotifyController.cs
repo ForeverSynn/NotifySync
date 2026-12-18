@@ -384,19 +384,9 @@ namespace NotifySync
                 return Forbid();
             }
 
-            DateTime dt = string.IsNullOrEmpty(date) || !DateTime.TryParse(date, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var parsedDate)
-                ? DateTime.UtcNow
-                : parsedDate;
-
-            // A future date would permanently suppress the user's own notifications
-            // (every new item would be "older" than the cleared cutoff). Clamp to now.
-            var utcNow = DateTime.UtcNow;
-            if (dt.ToUniversalTime() > utcNow)
-            {
-                dt = utcNow;
-            }
-
-            long timestamp = dt.Ticks;
+            // In UTC, and never later than now: a future date would permanently suppress the
+            // user's own notifications (every new item would be "older" than the cutoff).
+            long timestamp = ClearedCutoff.Ticks(date, DateTime.UtcNow);
 
             var normalizedId = NormalizeId(userId);
             NotificationManager.Instance?.SetUserCleared(userId, timestamp);
